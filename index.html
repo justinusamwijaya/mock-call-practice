@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mock Call Practice</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Mock Call Practice</h1>
+      <div id="scriptPickerRow">
+        <label for="scriptSelect">Choose a scenario:</label>
+        <select id="scriptSelect"></select>
+        <button id="startBtn">Start</button>
+        <button id="resetBtn" hidden>Reset</button>
+      </div>
+    </header>
+
+    <main id="chatLog" aria-live="polite"></main>
+
+    <section id="controls">
+      <div id="speakingIndicator" hidden>
+        Customer is speaking&hellip;
+        <button id="skipSpeechBtn">Skip</button>
+      </div>
+
+      <div id="replayRow" hidden>
+        <button id="replayBtn">Replay line</button>
+      </div>
+
+      <div id="hintPanel" hidden>
+        <span class="hint-label">Your line:</span>
+        <p id="hintText"></p>
+      </div>
+
+      <div id="recordRow">
+        <button id="recordBtn" disabled>Record</button>
+        <button id="stopBtn" disabled>Stop</button>
+      </div>
+
+      <div id="previewPanel" hidden>
+        <audio id="playbackAudio" controls></audio>
+
+        <section id="transcriptSection">
+          <label for="transcriptTextarea">Transcript (edit if needed)</label>
+          <textarea id="transcriptTextarea" rows="3"></textarea>
+        </section>
+
+        <div id="previewActions">
+          <button id="reRecordBtn">Re-record</button>
+          <button id="approveBtn">Approve &amp; Continue</button>
+        </div>
+      </div>
+
+      <div id="completePanel" hidden>
+        <p>Script complete!</p>
+        <button id="restartBtn">Try another script</button>
+      </div>
+
+      <p id="micError" hidden role="alert"></p>
+    </section>
+  </div>
+
+  <script src="convo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
