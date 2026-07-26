@@ -82,7 +82,7 @@ button:disabled {
   border-color: var(--accent);
 }
 
-select, textarea {
+select {
   font: inherit;
   color: var(--text);
   background: var(--panel);
@@ -140,12 +140,6 @@ select, textarea {
   width: 100%;
 }
 
-.bubble-caption {
-  font-size: 0.85rem;
-  color: var(--muted);
-  font-style: italic;
-}
-
 #controls {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -192,28 +186,6 @@ select, textarea {
 
 #playbackAudio {
   width: 100%;
-}
-
-#transcriptSection {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-#transcriptSection label {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-#recognitionStatus {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--muted);
-  font-style: italic;
-}
-
-textarea {
-  resize: vertical;
 }
 
 #completePanel {

@@ -10,8 +10,6 @@ const STATUS = {
   COMPLETE: 'complete'
 };
 
-const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-const SPEECH_RECOGNITION_SUPPORTED = !!SpeechRecognitionAPI;
 const SPEECH_SYNTHESIS_SUPPORTED = 'speechSynthesis' in window;
 
 const state = {
@@ -22,18 +20,11 @@ const state = {
   mediaRecorder: null,
   recordedChunks: [],
   recordedBlobUrl: null,
-  recognition: null,
   currentUtterance: null,
   pendingOnDone: null,
   hintRevealed: false,
   history: []
 };
-
-const CLARIFICATIONS = [
-  "Sorry, I don't quite understand. Could you say that again?",
-  "Excuse me? Could you repeat that, please?",
-  "I'm not sure I follow — can you clarify?"
-];
 
 // --- DOM refs ---
 const scriptSelect = document.getElementById('scriptSelect');
@@ -55,20 +46,13 @@ const stopBtn = document.getElementById('stopBtn');
 
 const previewPanel = document.getElementById('previewPanel');
 const playbackAudio = document.getElementById('playbackAudio');
-const transcriptSection = document.getElementById('transcriptSection');
-const transcriptTextarea = document.getElementById('transcriptTextarea');
 const reRecordBtn = document.getElementById('reRecordBtn');
 const approveBtn = document.getElementById('approveBtn');
-const recognitionStatus = document.getElementById('recognitionStatus');
 
 const completePanel = document.getElementById('completePanel');
 const restartBtn = document.getElementById('restartBtn');
 
 const micError = document.getElementById('micError');
-
-if (!SPEECH_RECOGNITION_SUPPORTED) {
-  transcriptSection.hidden = true;
-}
 
 // --- init ---
 function init() {
@@ -150,48 +134,17 @@ function onHintToggleClick() {
   render();
 }
 
-// Checks the live transcript against a turn's required keywords. Turns with
-// no keywords always pass. An empty transcript means SpeechRecognition failed
-// to capture anything (mic hiccup, browser restriction, etc.) rather than
-// proof you said the wrong thing, so it's not treated as a mismatch either.
-function isOnScript(transcript, turn) {
-  if (!turn.keywords || turn.keywords.length === 0) return true;
-  if (!transcript) return true;
-  const lower = transcript.toLowerCase();
-  const hits = turn.keywords.filter((kw) => lower.includes(kw.toLowerCase()));
-  return hits.length / turn.keywords.length >= 0.5;
-}
-
-function askForClarification() {
-  const text = CLARIFICATIONS[Math.floor(Math.random() * CLARIFICATIONS.length)];
-  appendBubble({ speaker: 'system', text });
-  speakSystemLine(text, () => {
-    state.status = STATUS.AWAITING_RECORD;
-    render();
-  });
-}
-
 function onApproveClick() {
   if (state.status !== STATUS.PREVIEWING) return;
 
-  const turn = currentScript().turns[state.turnIndex];
-  const transcript = transcriptTextarea.value.trim();
-
   state.history.push({
     speaker: 'user',
-    audioUrl: state.recordedBlobUrl,
-    transcript
+    audioUrl: state.recordedBlobUrl
   });
   appendBubble(state.history[state.history.length - 1]);
 
   state.recordedBlobUrl = null;
   state.recordedChunks = [];
-  transcriptTextarea.value = '';
-
-  if (SPEECH_RECOGNITION_SUPPORTED && !isOnScript(transcript, turn)) {
-    askForClarification();
-    return;
-  }
 
   state.turnIndex += 1;
   advanceTurn();
@@ -297,8 +250,6 @@ async function onRecordClick() {
   state.mediaRecorder.onstop = onRecorderStopped;
   state.mediaRecorder.start();
 
-  startRecognition();
-
   state.status = STATUS.RECORDING;
   render();
 }
@@ -308,7 +259,6 @@ function onStopClick() {
   if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
     state.mediaRecorder.stop();
   }
-  stopRecognition();
 }
 
 function onRecorderStopped() {
@@ -324,7 +274,6 @@ function onReRecordClick() {
   if (state.recordedBlobUrl) URL.revokeObjectURL(state.recordedBlobUrl);
   state.recordedBlobUrl = null;
   state.recordedChunks = [];
-  transcriptTextarea.value = '';
   state.status = STATUS.AWAITING_RECORD;
   render();
 }
@@ -339,54 +288,6 @@ function stopAllTracks() {
 function showMicError(message) {
   micError.textContent = message;
   micError.hidden = false;
-}
-
-// --- SpeechRecognition (live transcript) ---
-function startRecognition() {
-  if (!SPEECH_RECOGNITION_SUPPORTED) return;
-
-  recognitionStatus.hidden = true;
-  recognitionStatus.textContent = '';
-
-  state.recognition = new SpeechRecognitionAPI();
-  state.recognition.continuous = true;
-  state.recognition.interimResults = true;
-  state.recognition.lang = 'en-US';
-
-  state.recognition.onresult = (event) => {
-    let finalText = '';
-    let interimText = '';
-    for (let i = 0; i < event.results.length; i++) {
-      const result = event.results[i];
-      if (result.isFinal) {
-        finalText += result[0].transcript;
-      } else {
-        interimText += result[0].transcript;
-      }
-    }
-    transcriptTextarea.value = (finalText + ' ' + interimText).trim();
-  };
-  state.recognition.onerror = (e) => {
-    console.warn('SpeechRecognition error:', e.error);
-    if (e.error === 'no-speech' || e.error === 'aborted') return;
-    recognitionStatus.textContent = `Speech recognition couldn't hear you (${e.error}). Your reply still counts — feel free to type the transcript in yourself.`;
-    recognitionStatus.hidden = false;
-  };
-
-  try {
-    state.recognition.start();
-  } catch (err) {
-    console.warn('SpeechRecognition failed to start:', err);
-    recognitionStatus.textContent = "Speech recognition couldn't start in this browser. Your reply still counts — feel free to type the transcript in yourself.";
-    recognitionStatus.hidden = false;
-  }
-}
-
-function stopRecognition() {
-  if (state.recognition) {
-    state.recognition.stop();
-    state.recognition = null;
-  }
 }
 
 // --- rendering ---
@@ -411,13 +312,6 @@ function appendBubble(entry) {
     audio.controls = true;
     audio.src = entry.audioUrl;
     bubble.appendChild(audio);
-  }
-
-  if (entry.transcript) {
-    const caption = document.createElement('div');
-    caption.className = 'bubble-caption';
-    caption.textContent = entry.transcript;
-    bubble.appendChild(caption);
   }
 
   chatLog.appendChild(bubble);
