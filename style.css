@@ -205,6 +205,13 @@ select, textarea {
   color: var(--muted);
 }
 
+#recognitionStatus {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
 textarea {
   resize: vertical;
 }

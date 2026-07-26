@@ -59,6 +59,7 @@ const transcriptSection = document.getElementById('transcriptSection');
 const transcriptTextarea = document.getElementById('transcriptTextarea');
 const reRecordBtn = document.getElementById('reRecordBtn');
 const approveBtn = document.getElementById('approveBtn');
+const recognitionStatus = document.getElementById('recognitionStatus');
 
 const completePanel = document.getElementById('completePanel');
 const restartBtn = document.getElementById('restartBtn');
@@ -150,10 +151,12 @@ function onHintToggleClick() {
 }
 
 // Checks the live transcript against a turn's required keywords. Turns with
-// no keywords (or when SpeechRecognition isn't available) always pass.
+// no keywords always pass. An empty transcript means SpeechRecognition failed
+// to capture anything (mic hiccup, browser restriction, etc.) rather than
+// proof you said the wrong thing, so it's not treated as a mismatch either.
 function isOnScript(transcript, turn) {
   if (!turn.keywords || turn.keywords.length === 0) return true;
-  if (!transcript) return false;
+  if (!transcript) return true;
   const lower = transcript.toLowerCase();
   const hits = turn.keywords.filter((kw) => lower.includes(kw.toLowerCase()));
   return hits.length / turn.keywords.length >= 0.5;
@@ -342,6 +345,9 @@ function showMicError(message) {
 function startRecognition() {
   if (!SPEECH_RECOGNITION_SUPPORTED) return;
 
+  recognitionStatus.hidden = true;
+  recognitionStatus.textContent = '';
+
   state.recognition = new SpeechRecognitionAPI();
   state.recognition.continuous = true;
   state.recognition.interimResults = true;
@@ -360,12 +366,19 @@ function startRecognition() {
     }
     transcriptTextarea.value = (finalText + ' ' + interimText).trim();
   };
-  state.recognition.onerror = (e) => console.warn('SpeechRecognition error:', e.error);
+  state.recognition.onerror = (e) => {
+    console.warn('SpeechRecognition error:', e.error);
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    recognitionStatus.textContent = `Speech recognition couldn't hear you (${e.error}). Your reply still counts — feel free to type the transcript in yourself.`;
+    recognitionStatus.hidden = false;
+  };
 
   try {
     state.recognition.start();
   } catch (err) {
     console.warn('SpeechRecognition failed to start:', err);
+    recognitionStatus.textContent = "Speech recognition couldn't start in this browser. Your reply still counts — feel free to type the transcript in yourself.";
+    recognitionStatus.hidden = false;
   }
 }
 
