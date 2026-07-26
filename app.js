@@ -25,6 +25,7 @@ const state = {
   recognition: null,
   currentUtterance: null,
   pendingOnDone: null,
+  hintRevealed: false,
   history: []
 };
 
@@ -47,6 +48,7 @@ const replayBtn = document.getElementById('replayBtn');
 
 const hintPanel = document.getElementById('hintPanel');
 const hintText = document.getElementById('hintText');
+const hintToggleBtn = document.getElementById('hintToggleBtn');
 
 const recordBtn = document.getElementById('recordBtn');
 const stopBtn = document.getElementById('stopBtn');
@@ -89,6 +91,7 @@ function init() {
   stopBtn.addEventListener('click', onStopClick);
   reRecordBtn.addEventListener('click', onReRecordClick);
   approveBtn.addEventListener('click', onApproveClick);
+  hintToggleBtn.addEventListener('click', onHintToggleClick);
 
   window.addEventListener('beforeunload', stopAllTracks);
 }
@@ -108,6 +111,7 @@ function startScript(scriptId) {
   state.turnIndex = 0;
   state.status = STATUS.IDLE;
   state.history = [];
+  state.hintRevealed = false;
   chatLog.innerHTML = '';
   micError.hidden = true;
 
@@ -134,9 +138,15 @@ function advanceTurn() {
       advanceTurn();
     });
   } else {
+    state.hintRevealed = false;
     state.status = STATUS.AWAITING_RECORD;
     render();
   }
+}
+
+function onHintToggleClick() {
+  state.hintRevealed = !state.hintRevealed;
+  render();
 }
 
 // Checks the live transcript against a turn's required keywords. Turns with
@@ -408,9 +418,13 @@ function render() {
   replayRow.hidden = !(prevTurn && prevTurn.speaker === 'system' && state.status === STATUS.AWAITING_RECORD);
 
   const activeTurn = state.scriptId ? currentScript().turns[state.turnIndex] : null;
-  const showHint = state.status === STATUS.AWAITING_RECORD && activeTurn && activeTurn.speaker === 'user' && activeTurn.text;
-  hintPanel.hidden = !showHint;
-  if (showHint) hintText.textContent = activeTurn.text;
+  const showHintPanel = state.status === STATUS.AWAITING_RECORD && activeTurn && activeTurn.speaker === 'user' && activeTurn.text;
+  hintPanel.hidden = !showHintPanel;
+  if (showHintPanel) {
+    hintText.textContent = activeTurn.text;
+    hintText.hidden = !state.hintRevealed;
+    hintToggleBtn.textContent = state.hintRevealed ? 'Hide hint' : 'Show hint';
+  }
 
   recordBtn.disabled = state.status !== STATUS.AWAITING_RECORD;
   stopBtn.disabled = state.status !== STATUS.RECORDING;
