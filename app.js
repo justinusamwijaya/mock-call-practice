@@ -214,8 +214,12 @@ function onReplaySpeechClick() {
 }
 
 // --- MediaRecorder (Agent/user recording) ---
+// Grabs a brand-new mic stream every time rather than reusing one across
+// recordings — on mobile browsers (notably iOS Safari), running a second
+// MediaRecorder session off an already-used MediaStream tends to produce a
+// corrupted/undecodable recording, which is why only the first take played back.
 async function ensureMicStream() {
-  if (state.mediaStream) return state.mediaStream;
+  stopAllTracks();
   state.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   return state.mediaStream;
 }
@@ -265,6 +269,7 @@ function onRecorderStopped() {
   const blob = new Blob(state.recordedChunks, { type: state.mediaRecorder.mimeType });
   if (state.recordedBlobUrl) URL.revokeObjectURL(state.recordedBlobUrl);
   state.recordedBlobUrl = URL.createObjectURL(blob);
+  stopAllTracks();
   state.status = STATUS.PREVIEWING;
   render();
 }
